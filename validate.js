@@ -10,6 +10,14 @@ const fs = require("fs-extra");
 async function runValidation(filename) {
   try {
     let docToParse = await fileContentAsJSON(filename);
+    let badRequired = findNonArrayRequired(docToParse);
+    if (badRequired.length > 0) {
+      console.error("Error in", filename);
+      badRequired.forEach((path) =>
+        console.error("\t", `${path}: "required" must be an array`),
+      );
+      process.exit(1);
+    }
     let docToParseWithExternalRefs = await fetchExternalRefsFor(docToParse);
     let dereffedDoc = await derefAll(docToParseWithExternalRefs);
 
@@ -29,6 +37,31 @@ async function runValidation(filename) {
   }
 
   console.log("Ok!");
+}
+
+/**
+ * Find "required" keywords that are neither an array (JSON Schema) nor a boolean
+ * (OpenRPC content descriptor). The OpenRPC validator does not look inside
+ * schemas such as error `data`, so a string there would go unnoticed.
+ * @param {JSON} node The (sub)document to check
+ * @param {String} path The JSON pointer of `node`
+ * @returns The JSON pointers of the offending "required" keywords.
+ */
+function findNonArrayRequired(node, path = "#") {
+  if (node === null || typeof node !== "object") return [];
+  let found = [];
+  if (
+    !Array.isArray(node) &&
+    "required" in node &&
+    !Array.isArray(node.required) &&
+    typeof node.required !== "boolean"
+  ) {
+    found.push(`${path}/required`);
+  }
+  for (const [key, value] of Object.entries(node)) {
+    found = found.concat(findNonArrayRequired(value, `${path}/${key}`));
+  }
+  return found;
 }
 
 /**
