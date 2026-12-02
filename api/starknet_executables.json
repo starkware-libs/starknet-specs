@@ -1175,7 +1175,7 @@
               "type": "string"
             }
           },
-          "required": "compilation_error"
+          "required": ["compilation_error"]
         }
       }
     }
