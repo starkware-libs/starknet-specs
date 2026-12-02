@@ -4094,7 +4094,7 @@
               "$ref": "#/components/schemas/CONTRACT_EXECUTION_ERROR"
             }
           },
-          "required": "revert_error"
+          "required": ["revert_error"]
         }
       },
       "TRANSACTION_EXECUTION_ERROR": {
